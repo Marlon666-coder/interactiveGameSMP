@@ -40,6 +40,11 @@
   }
 }
 
+@keyframes coret {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
 @layer components {
   /* Kertas buku kotak-kotak: dasar semua halaman belajar. */
   .kertas-kotak {

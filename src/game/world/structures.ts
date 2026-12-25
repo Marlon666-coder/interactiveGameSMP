@@ -61,17 +61,21 @@ function planter(b: WorldBuilder, x: number, z: number, s: number, flowers: stri
     b.deco(fx, 0.84, fz, 0.26, 0.2, 0.26, flowers[i % flowers.length]!, { bevel: 0.07 });
   }
 }
-/** Tiang penunjuk arah dengan koordinat tujuan. */
+/** Tiang penunjuk arah dengan koordinat tujuan. Papan utara dan selatan memakai panah naik dan turun. */
 function signpost(b: WorldBuilder, x: number, z: number, arms: { text: string; coord: string; dir: 'e' | 'w' | 'n' | 's'; color: string }[]) {
   b.cyl(x, 0, z, 0.1, 0.12, 3.5, C.woodDark, { seg: 8 });
   b.deco(x, 3.5, z, 0.3, 0.2, 0.3, C.gold);
   arms.forEach((a, i) => {
     const y = 2.95 - i * 0.58;
-    const side = a.dir === 'e' || a.dir === 'n' ? 1 : -1;
-    b.deco(x + side * 1.05, y - 0.22, z, 2.1, 0.46, 0.12, a.color, { bevel: 0.05 });
-    b.raw((lit) => lit.cone(0.33, 0.34, a.color, { pos: [x + side * 2.22, y + 0.01, z], rot: [0, 0, (-side * Math.PI) / 2], seg: 4, scale: [1, 1, 0.3] }));
-    b.sign(a.text, x + side * 1.05, y + 0.01, z + 0.075, 1.9, 0.4, { sub: a.coord, bg: a.color });
-    b.sign(a.text, x + side * 1.05, y + 0.01, z - 0.075, 1.9, 0.4, { sub: a.coord, bg: a.color, yaw: Math.PI });
+    const side = a.dir === 'e' ? 1 : a.dir === 'w' ? -1 : 0;
+    const cx = x + side * 1.05;
+    b.deco(cx, y - 0.22, z + (side ? 0 : 0.16), side ? 2.1 : 2.6, 0.46, 0.12, a.color, { bevel: 0.05 });
+    if (side) b.raw((lit) => lit.cone(0.33, 0.34, a.color, { pos: [x + side * 2.22, y + 0.01, z], rot: [0, 0, (-side * Math.PI) / 2], seg: 4, scale: [1, 1, 0.3] }));
+    else b.raw((lit) => lit.cone(0.15, 0.26, C.white, { pos: [x - 1.08, y + 0.01, z + 0.24], rot: [0, 0, a.dir === 's' ? Math.PI : 0], seg: 4, scale: [1, 1, 0.2] }).cone(0.15, 0.26, C.white, { pos: [x - 1.08, y + 0.01, z + 0.08], rot: [0, 0, a.dir === 's' ? Math.PI : 0], seg: 4, scale: [1, 1, 0.2] }));
+    const w = side ? 1.9 : 2;
+    const sx = side ? cx : x + 0.2;
+    b.sign(a.text, sx, y + 0.01, z + (side ? 0.075 : 0.235), w, 0.4, { sub: a.coord, bg: a.color });
+    b.sign(a.text, side ? cx : x, y + 0.01, z - (side ? 0.075 : -0.085), w, 0.4, { sub: a.coord, bg: a.color, yaw: Math.PI });
   });
 }
 /** Portal bercahaya. Bidang cahayanya digambar terpisah supaya bisa beranimasi. */
@@ -117,11 +121,11 @@ function plaza(b: WorldBuilder) {
       bench(b, sx * 10.4, sz * 5.4, true);
       b.sign({ '1,-1': 'Kuadran I', '-1,-1': 'Kuadran II', '-1,1': 'Kuadran III', '1,1': 'Kuadran IV' }[`${sx},${sz}`]!, sx * 5.9, 0.045, sz * 5.7, 4.2, 1, { sub: { '1,-1': '(+, +)', '-1,-1': '(−, +)', '-1,1': '(−, −)', '1,1': '(+, −)' }[`${sx},${sz}`]!, bg: 'transparent', fg: '#4A5A94', pitch: -Math.PI / 2 });
     }
-    signpost(b, 2.3, 5.4, [
+    signpost(b, 4.3, -2.6, [
       { text: 'Avatar Shop', coord: '(12, 0)', dir: 'e', color: C.coral },
       { text: 'Arena', coord: '(−12, 0)', dir: 'w', color: C.violet },
     ]);
-    signpost(b, -2.3, -5.4, [
+    signpost(b, -4.3, -2.6, [
       { text: 'Math Academy', coord: '(0, 12)', dir: 'n', color: C.deep },
       { text: 'Petualangan', coord: '(0, −12)', dir: 's', color: C.leaf },
     ]);

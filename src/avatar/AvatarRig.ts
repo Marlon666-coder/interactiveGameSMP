@@ -101,6 +101,7 @@ export class AvatarRig {
   private face: THREE.Mesh;
   private faceMat!: FaceMaterials;
   private key = '';
+  private look = '';
   private animated: { node: THREE.Group; part: DynamicPart }[] = [];
   private time = Math.random() * 10;
   private phase = 0;
@@ -128,8 +129,11 @@ export class AvatarRig {
     this.setConfig(config, true);
   }
 
-  /** Mengganti penampilan. Efek hanya dibuat ulang kalau berubah. */
+  /** Mengganti penampilan. Tidak melakukan apa-apa kalau penampilannya sama. */
   setConfig(config: AvatarConfig, first = false) {
+    const look = JSON.stringify(config);
+    if (look === this.look) return;
+    this.look = look;
     const [key, built] = acquire(config);
     if (this.key) release(this.key);
     this.key = key;
@@ -177,8 +181,8 @@ export class AvatarRig {
     this.bones.legR.position.x = -this.bones.legL.position.x;
 
     if (!first) {
-      this.fx.dispose();
       const parent = this.fx.world.parent;
+      this.fx.dispose();
       this.fx = new AvatarFx(config);
       this.root.add(this.fx.local);
       parent?.add(this.fx.world);

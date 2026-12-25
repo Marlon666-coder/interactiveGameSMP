@@ -114,3 +114,6 @@ export function primeFactors(n: number): [number, number][] {
 export const factorsText = (f: [number, number][]) => f.map(([p, e]) => (e === 1 ? `${p}` : `${p}^{${e}}`)).join(' × ');
 
 export const NAMES = ['Rani', 'Dimas', 'Sinta', 'Bayu', 'Nadia', 'Fajar', 'Putri', 'Galih', 'Alya', 'Reza', 'Tika', 'Arman'] as const;
+
+/** Mencegah titik koordinat seperti "(0, 12)" terpotong di akhir baris. */
+export const keepPoints = (text: string) => text.replace(/\((−?\d+|[+−xy]), (−?\d+|[+−xy])\)/g, '($1,\u00A0$2)');

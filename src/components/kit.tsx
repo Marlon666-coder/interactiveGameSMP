@@ -11,7 +11,7 @@ type Tone = 'kapur' | 'biru' | 'kertas' | 'merah' | 'daun' | 'ungu' | 'gelap';
 const TONES: Record<Tone, [string, string]> = {
   kapur: ['bg-kapur-400 text-tinta hover:bg-kapur-300', '#B87900'],
   biru: ['bg-biru-500 text-white hover:bg-biru-400', '#192D7C'],
-  kertas: ['bg-white text-tinta hover:bg-biru-50', '#C3D3EF'],
+  kertas: ['border-2 border-[#DDE7FF] bg-white text-tinta hover:bg-biru-50', '#C3D3EF'],
   merah: ['bg-koreksi-500 text-white hover:bg-koreksi-400', '#8E1C30'],
   daun: ['bg-daun-600 text-white hover:bg-daun-500', '#07522F'],
   ungu: ['bg-ungu-500 text-white hover:bg-ungu-400', '#432394'],
