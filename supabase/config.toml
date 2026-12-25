@@ -1,0 +1,17 @@
+# Konfigurasi Supabase CLI. Jalankan: npx supabase link --project-ref <ref> && npx supabase db push --include-seed
+project_id = "mathverse"
+
+[db]
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql", "./seed/*.sql"]
+
+[auth]
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/**"]
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false
