@@ -10,10 +10,11 @@ import { useWorld } from '@/game/live';
 import { hasWebGL } from '@/game/quality';
 import { Hud } from '@/hud/Hud';
 import { NpcDialog } from '@/hud/NpcDialog';
+import { roomSync, useRoom } from '@/multiplayer/room';
 import { connectWorld } from '@/multiplayer/session';
 import { worldRoom } from '@/multiplayer/worldRoom';
 import { useSession } from '@/stores/session';
-import { useUi } from '@/stores/ui';
+import { toast, useUi } from '@/stores/ui';
 
 const WorldCanvas = lazy(() => import('@/game/WorldCanvas'));
 
@@ -78,8 +79,22 @@ export default function Play() {
   useEffect(() => {
     if (!inGame || mode !== 'online') return;
     void connectWorld();
-    return () => worldRoom.disconnect();
+    // Kembali ke room yang masih diikuti, mis. setelah halaman dimuat ulang di tengah pertandingan.
+    void roomSync.resume().catch(() => undefined);
+    return () => {
+      worldRoom.disconnect();
+      roomSync.close();
+    };
   }, [inGame, mode]);
+  const battling = useRoom((s) => ['countdown', 'question', 'reveal'].includes(s.state?.room.phase ?? ''));
+  const roomCode = useRoom((s) => s.state?.room.code);
+  useEffect(() => {
+    // Pertandingan dimulai (atau masih berjalan) saat pemain sedang berjalan-jalan: bawa ke arena.
+    // Hanya sekali per pertandingan, supaya pemain yang sengaja meninggalkan layar tidak ditarik terus.
+    if (!battling || !roomCode || window.location.hash.startsWith('#/dunia/arena')) return;
+    toast('Math Battle di room-mu sedang berlangsung.', 'info');
+    navigate(`/dunia/arena/${roomCode}`);
+  }, [battling, roomCode, navigate]);
   useEffect(() => {
     if (player && mode === 'online') worldRoom.updateMe(player);
   }, [player, mode]);

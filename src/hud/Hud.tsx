@@ -1,4 +1,4 @@
-import { ArrowUp, MapTrifold, Notebook as NotebookIcon, Shovel, Square } from '@phosphor-icons/react';
+import { ArrowUp, MapTrifold, Notebook as NotebookIcon, Shovel, Square, Sword } from '@phosphor-icons/react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { sfx } from '@/audio/engine';
@@ -9,6 +9,7 @@ import { fireAction, input } from '@/game/input';
 import { live, useWorld } from '@/game/live';
 import { PLACES, toWorld } from '@/game/world/terrain';
 import { keepPoints } from '@/math/format';
+import { useRoom } from '@/multiplayer/room';
 import { onlineConfigured } from '@/services/supabase';
 import { usePlayer, useSession } from '@/stores/session';
 import { useSettings } from '@/stores/settings';
@@ -99,6 +100,18 @@ function GoalCard({ goal }: { goal: Goal }) {
   );
 }
 
+/** Jalan pintas ke room Math Battle yang sedang diikuti. */
+function RoomChip() {
+  const state = useRoom((s) => s.state);
+  if (!state) return null;
+  return (
+    <Link to={`/dunia/arena/${state.room.code}`} onClick={() => sfx('klik')} className="balok pilih-mati pointer-events-auto flex h-10 items-center gap-2 rounded-blok bg-ungu-500 px-3 text-sm font-semibold text-white" style={{ '--tepi': '#432394' } as CSSProperties}>
+      <Sword size={18} weight="bold" aria-hidden />
+      Room {state.room.code}, {state.players.length} pemain
+    </Link>
+  );
+}
+
 function CoordBar({ onDig }: { onDig(): void }) {
   const coord = useWorld((s) => s.coord);
   return (
@@ -165,6 +178,7 @@ export function Hud({ hidden, onMenu }: { hidden: boolean; onMenu(): void }) {
             )}
           </div>
         )}
+        {online && <RoomChip />}
         {goal &&
           (narrow ? (
             <Link to={goal.open} onClick={() => sfx('klik')} className="pointer-events-auto flex w-[232px] items-start gap-2 rounded-blok bg-kapur-100 px-3 py-2 text-[13px] font-semibold leading-snug">

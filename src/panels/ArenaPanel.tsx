@@ -327,7 +327,10 @@ function Battle({ state }: { state: RoomState }) {
   const waiting = state.players.filter((p) => !p.left && p.online && !p.answered).length;
   const endsLocal = (room.endsAt ?? 0) - useRoom.getState().skew;
   const top = useRef<HTMLDivElement>(null);
-  useEffect(() => top.current?.scrollIntoView({ block: 'nearest' }), [room.index]);
+  useEffect(() => {
+    // Kurung kurawal wajib: di Chrome baru scrollIntoView mengembalikan Promise, dan React mengira itu fungsi pembersih.
+    top.current?.scrollIntoView({ block: 'nearest' });
+  }, [room.index]);
   return (
     <>
       <LinkNotice />

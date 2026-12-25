@@ -25,7 +25,7 @@ export async function online(shots?: string) {
   async function newPlayer(name: string, size = { width: 1000, height: 640 }): Promise<Page> {
     const ctx = await browser.newContext({ viewport: size });
     await ctx.addInitScript(() => {
-      if (!localStorage.getItem('mathverse:settings')) localStorage.setItem('mathverse:settings', JSON.stringify({ state: { quality: 'low' }, version: 1 }));
+      if (location.protocol !== 'about:' && !localStorage.getItem('mathverse:settings')) localStorage.setItem('mathverse:settings', JSON.stringify({ state: { quality: 'low' }, version: 1 }));
     });
     const page = await ctx.newPage();
     seen.push(watch(page, name));
@@ -140,12 +140,14 @@ export async function online(shots?: string) {
     });
     await t.step('koneksi terputus dan halaman dimuat ulang tidak mengeluarkan pemain', async () => {
       assert(emu.dropSockets(await idOf('Budi')) > 0, 'sambungan Budi terputus');
-      await cici.reload();
-      await cici.evaluate(() => (location.hash = '#/dunia/arena'));
+      // Cici membuka ulang aplikasi dari dunia, bukan dari halaman arena, dan harus dibawa kembali otomatis.
+      await cici.goto('about:blank');
+      await cici.goto(`${site.url}?uji=1#/dunia`);
       await respond(ani, 1, plan[1]![0]);
       await respond(budi, 1, plan[1]![1]);
       await respond(cici, 1, plan[1]![2]);
       for (const p of [ani, budi, cici]) await p.getByText('Caranya').waitFor({ timeout: 8000 });
+      assert(cici.url().includes(`/dunia/arena/${code}`), 'Cici dibawa kembali ke arena');
     });
     await t.step('sisa soal sampai papan hasil akhir', async () => {
       for (let i = 2; i < 10; i++) {

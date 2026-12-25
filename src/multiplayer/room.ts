@@ -50,6 +50,7 @@ class RoomSync {
   private again = false;
   private chatAt = 0;
   private chatId = 0;
+  private resuming: Promise<string | null> | null = null;
 
   private async rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
     this.client ??= await getSupabase();
@@ -67,11 +68,14 @@ class RoomSync {
     return r.code;
   }
   /** Room yang masih diikuti, mis. setelah halaman dimuat ulang atau koneksi terputus. */
-  async resume(): Promise<string | null> {
-    const r = await this.rpc<{ id: string; code: string; status: string } | null>('my_room');
-    if (!r) return null;
-    if (useRoom.getState().id !== r.id) await this.open(r.id);
-    return r.code;
+  resume(): Promise<string | null> {
+    this.resuming ??= (async () => {
+      const r = await this.rpc<{ id: string; code: string; status: string } | null>('my_room');
+      if (!r) return null;
+      if (useRoom.getState().id !== r.id) await this.open(r.id);
+      return r.code;
+    })().finally(() => (this.resuming = null));
+    return this.resuming;
   }
 
   private async open(id: string) {
