@@ -1,0 +1,104 @@
+@import '@fontsource-variable/unbounded';
+@import '@fontsource-variable/lexend';
+@import '@fontsource/stix-two-text/400.css';
+@import '@fontsource/stix-two-text/400-italic.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --kotak: 24px;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-biru-700 font-sans text-tinta antialiased;
+    overscroll-behavior: none;
+  }
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid #189bd8;
+    outline-offset: 2px;
+  }
+  .di-gelap :focus-visible,
+  .di-gelap:focus-visible {
+    outline-color: #ffd554;
+  }
+  button, a, input, select, textarea {
+    touch-action: manipulation;
+  }
+  ::selection {
+    background: #ffd554;
+    color: #13215c;
+  }
+}
+
+@layer components {
+  /* Kertas buku kotak-kotak: dasar semua halaman belajar. */
+  .kertas-kotak {
+    background-color: #f8fbff;
+    background-image: linear-gradient(#d8e5f9 1px, transparent 1px), linear-gradient(90deg, #d8e5f9 1px, transparent 1px);
+    background-size: var(--kotak) var(--kotak);
+  }
+  /* Tombol balok: sisi bawahnya terlihat dan amblas saat ditekan. */
+  .balok {
+    @apply shadow-blok transition-[transform,box-shadow,background-color,filter] duration-100;
+  }
+  .balok:active:not(:disabled) {
+    @apply translate-y-[3px] shadow-blok-tekan;
+  }
+  .geser-tipis {
+    scrollbar-width: thin;
+    scrollbar-color: #c3d3ef transparent;
+  }
+  .tanpa-gulir {
+    scrollbar-width: none;
+  }
+  .tanpa-gulir::-webkit-scrollbar {
+    display: none;
+  }
+  .rumus {
+    @apply font-rumus;
+    font-size: 1.08em;
+    white-space: nowrap;
+  }
+  .akar-isi {
+    border-top: 1.6px solid currentColor;
+    padding: 0.08em 0.16em 0;
+  }
+}
+
+@layer utilities {
+  .aman-bawah {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .pilih-mati {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .angka {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+.gerak-tenang *, .gerak-tenang *::before, .gerak-tenang *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

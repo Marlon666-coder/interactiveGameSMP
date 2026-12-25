@@ -42,7 +42,8 @@ export type Figure =
       corners?: (string | null)[];
       names?: (string | null)[];
       right?: number[];
-      extra?: { from: [number, number]; to: [number, number]; label?: string; dashed?: boolean }[];
+      /** Garis tambahan; ends = nama titik ujungnya. */
+      extra?: { from: [number, number]; to: [number, number]; label?: string; dashed?: boolean; ends?: [string | null, string | null] }[];
     }
   | { k: 'circle'; radius?: string; diameter?: string; sector?: number; sectorLabel?: string; inscribed?: string; ring?: string }
   | { k: 'solid'; shape: 'box' | 'prism' | 'pyramid' | 'cylinder' | 'cone' | 'sphere'; labels: Record<string, string> }

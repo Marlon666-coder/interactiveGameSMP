@@ -29,7 +29,7 @@ export default topic('kesebangunan', 9, 'Kesebangunan', 'Bangun dengan bentuk sa
     const k = r.int(1, 3);
     const total = ad + db;
     const bc = total * k;
-    return { q: `Pada gambar, D terletak di AB dan E di AC sehingga DE sejajar BC. Diketahui AD = ${ad} cm, DB = ${db} cm, dan BC = ${bc} cm. Berapa panjang DE?`, fig: { k: 'poly', pts: [[0, 0], [9, 0], [3.4, 8]], sides: [`${bc} cm`, null, null], names: ['B', 'C', 'A'], extra: [{ from: [0 + (3.4 * db) / total, (8 * db) / total], to: [9 - (5.6 * db) / total, (8 * db) / total], label: '?' }] }, a: ad * k, unit: 'cm', ex: [`Segitiga ADE sebangun dengan ABC: $${fr('DE', 'BC')} = ${fr('AD', 'AB')} = ${fr(ad, total)}$.`, `DE $= ${fr(ad, total)} × ${bc} = ${ad * k}$ cm.`] };
+    return { q: `Pada gambar, D terletak di AB dan E di AC sehingga DE sejajar BC. Diketahui AD = ${ad} cm, DB = ${db} cm, dan BC = ${bc} cm. Berapa panjang DE?`, fig: { k: 'poly', pts: [[0, 0], [9, 0], [3.4, 8]], sides: [`${bc} cm`, null, null], names: ['B', 'C', 'A'], extra: [{ from: [0 + (3.4 * db) / total, (8 * db) / total], to: [9 - (5.6 * db) / total, (8 * db) / total], label: '?', ends: ['D', 'E'] }] }, a: ad * k, unit: 'cm', ex: [`Segitiga ADE sebangun dengan ABC: $${fr('DE', 'BC')} = ${fr('AD', 'AB')} = ${fr(ad, total)}$.`, `DE $= ${fr(ad, total)} × ${bc} = ${ad * k}$ cm.`] };
   }),
   story('bayangan', 'medium', (r) => {
     const man = r.pick([150, 160, 165, 170]);
@@ -60,7 +60,7 @@ export default topic('kesebangunan', 9, 'Kesebangunan', 'Bangun dengan bentuk sa
   num('tinggi-siku', 'hard', (r) => {
     const [p, q] = r.pick([[4, 9], [2, 8], [9, 16], [4, 16], [3, 12], [1, 9], [5, 20], [9, 25]] as [number, number][]);
     const h = Math.sqrt(p * q);
-    return { q: `Segitiga ABC siku-siku di A. Garis tinggi AD membagi sisi miring BC menjadi BD = ${p} cm dan DC = ${q} cm. Berapa panjang AD?`, fig: { k: 'poly', pts: [[0, 0], [p + q, 0], [p, h]], names: ['B', 'C', 'A'], extra: [{ from: [p, 0], to: [p, h], label: '?', dashed: true }] }, a: h, unit: 'cm', ex: ['Segitiga ABD sebangun dengan CAD, sehingga $AD^2 = BD × DC$.', `$AD^2 = ${p} × ${q} = ${p * q}$.`, `$AD = ${rt(p * q)} = ${h}$ cm.`] };
+    return { q: `Segitiga ABC siku-siku di A. Garis tinggi AD membagi sisi miring BC menjadi BD = ${p} cm dan DC = ${q} cm. Berapa panjang AD?`, fig: { k: 'poly', pts: [[0, 0], [p + q, 0], [p, h]], names: ['B', 'C', 'A'], extra: [{ from: [p, 0], to: [p, h], label: '?', dashed: true, ends: ['D', null] }] }, a: h, unit: 'cm', ex: ['Segitiga ABD sebangun dengan CAD, sehingga $AD^2 = BD × DC$.', `$AD^2 = ${p} × ${q} = ${p * q}$.`, `$AD = ${rt(p * q)} = ${h}$ cm.`] };
   }),
   story('bingkai-foto', 'hard', (r) => {
     const [w, h, side, top] = r.pick([[24, 36, 2, 3], [20, 30, 2, 3], [30, 40, 3, 4], [40, 60, 4, 6], [24, 32, 3, 4], [30, 45, 2, 3]] as [number, number, number, number][]);
