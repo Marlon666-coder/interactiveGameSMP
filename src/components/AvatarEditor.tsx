@@ -107,7 +107,7 @@ export function AvatarEditor({ value, onChange, inventory, starterOnly, footer }
       <div className="min-w-0">
         <div role="tablist" aria-label="Bagian avatar" className="mb-4 flex flex-wrap gap-1.5">
           {groups.map((x) => (
-            <button key={x.id} type="button" role="tab" aria-selected={x.id === group} onClick={() => (sfx('klik'), setGroup(x.id), setFocus(x.slots[0] ?? null))} className={cx('h-11 shrink-0 rounded-blok px-3.5 text-[15px] font-semibold', x.id === group ? 'bg-ungu-500 text-white' : 'bg-white text-tinta hover:bg-ungu-100')}>
+            <button key={x.id} type="button" role="tab" aria-selected={x.id === group} onClick={() => (sfx('klik'), setGroup(x.id), setFocus(x.slots[0] ?? null))} className={cx('h-11 shrink-0 rounded-blok px-3 text-sm font-semibold', x.id === group ? 'bg-ungu-500 text-white' : 'bg-white text-tinta hover:bg-ungu-100')}>
               {x.label}
             </button>
           ))}

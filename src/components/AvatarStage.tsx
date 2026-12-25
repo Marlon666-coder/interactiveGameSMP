@@ -137,7 +137,7 @@ export default function AvatarStage(props: Props) {
     <div className={props.className} role="img" aria-label="Pratinjau avatar 3D. Seret untuk memutar.">
       <Canvas flat shadows="percentage" dpr={[1, 2]} camera={{ fov: 28, near: 0.1, far: 60, position: [0, 1.4, 6] }} gl={{ alpha: true, antialias: true }}>
         <hemisphereLight args={['#ffffff', '#b9c7e6', 1.9]} />
-        <directionalLight position={[3, 6, 5]} color="#FFF4DD" intensity={2.3} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-2} shadow-camera-right={2} shadow-camera-top={3} shadow-camera-bottom={-1} shadow-bias={-0.0008} shadow-normalBias={0.03} />
+        <directionalLight position={[3, 6, 5]} color="#FFF4DD" intensity={2.3} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-2} shadow-camera-right={2} shadow-camera-top={3} shadow-camera-bottom={-1} shadow-bias={-0.0008} shadow-normalBias={0.03} shadow-intensity={0.45} />
         <directionalLight position={[-3, 4, -5]} color="#D5E6FF" intensity={1.1} />
         <Pedestal />
         <Subject {...props} />

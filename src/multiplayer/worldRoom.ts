@@ -80,16 +80,13 @@ class WorldRoom {
     channel.on('presence', { event: 'sync' }, () => {
       if (!current()) return;
       const state = channel.presenceState<Meta>();
-      const ids = Object.keys(state);
-      if (auto && !this.synced && ids.length > WORLD_CAPACITY) {
-        // Penuh: yang masuk belakangan pindah ke dunia umum berikutnya.
-        const order = ids.sort((a, b) => (state[a]![0]?.t ?? 0) - (state[b]![0]?.t ?? 0) || a.localeCompare(b));
-        if (order.indexOf(me.id) >= WORLD_CAPACITY) {
-          const n = Number(name.split('-')[1]) + 1;
-          void client.removeChannel(channel);
-          if (n < 50) this.join(`umum-${n}`, true, token);
-          return;
-        }
+      const others = Object.keys(state).filter((id) => id !== me.id).length;
+      if (auto && !this.synced && others >= WORLD_CAPACITY) {
+        // Penuh: pindah ke dunia umum berikutnya.
+        const n = Number(name.split('-')[1]) + 1;
+        void client.removeChannel(channel);
+        if (n < 50) this.join(`umum-${n}`, true, token);
+        return;
       }
       this.applyPresence(state);
     });

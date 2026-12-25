@@ -15,7 +15,8 @@
     "test": "vitest run --project unit",
     "test:sql": "vitest run --project sql",
     "test:e2e": "tsx tests/e2e/run.ts",
-    "seed": "tsx scripts/build-seed.ts"
+    "seed": "tsx scripts/build-seed.ts",
+    "emulator": "tsx tests/emulator/server.ts"
   },
   "dependencies": {
     "@fontsource-variable/lexend": "^5.3.1",

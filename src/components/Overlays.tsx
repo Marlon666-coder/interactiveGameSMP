@@ -97,21 +97,23 @@ export function Confetti({ count = 70 }: { count?: number }) {
 
 function LevelUp({ c, onDone }: { c: Extract<Celebration, { kind: 'level' }>; onDone(): void }) {
   const ref = useModalFocus<HTMLDivElement>(onDone);
-  const [level, setLevel] = useState(c.from);
+  const [shown, setShown] = useState(false);
   useEffect(() => {
     sfx('level');
-    const timer = setTimeout(() => setLevel(c.to), 520);
+    const timer = setTimeout(() => setShown(true), 380);
     return () => clearTimeout(timer);
   }, [c]);
   return (
-    <div data-modal className="di-gelap fixed inset-0 z-50 grid animate-pudar place-items-center overflow-y-auto bg-biru-800/95 p-4 text-white">
+    <div data-modal className="di-gelap fixed inset-0 z-50 grid animate-pudar place-items-center overflow-y-auto bg-biru-700 p-4 text-white">
       <Confetti />
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby="judul-level" className="relative w-full max-w-lg py-6 text-center">
         <h2 id="judul-level" className="font-judul text-[34px] font-bold leading-tight tracking-[-0.02em] sm:text-5xl">Naik level!</h2>
         <div className="mt-7 flex items-center justify-center gap-5" aria-label={`Dari level ${c.from} ke level ${c.to}`}>
-          <span className="grid h-20 w-20 place-items-center rounded-[18px] bg-biru-600 font-judul text-3xl font-bold text-biru-200">{c.from}</span>
+          <span className="grid h-20 min-w-20 place-items-center rounded-[18px] bg-biru-600 px-2 font-judul text-3xl font-bold text-biru-200">{c.from}</span>
           <svg width="44" height="24" viewBox="0 0 44 24" aria-hidden><path d="M2 12h36M28 3l11 9-11 9" fill="none" stroke="#FFD554" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          <span key={level} className="grid h-32 w-32 animate-pantul place-items-center rounded-[26px] bg-kapur-400 font-judul text-6xl font-bold text-tinta" style={{ boxShadow: '0 9px 0 0 #B87900' }}>{level}</span>
+          <span className="h-32 min-w-32">
+            {shown && <span className="grid h-32 min-w-32 animate-pantul place-items-center rounded-[26px] bg-kapur-400 px-4 font-judul text-6xl font-bold text-tinta" style={{ boxShadow: '0 9px 0 0 #B87900' }}>{c.to}</span>}
+          </span>
         </div>
         <div className="mx-auto mt-9 grid max-w-sm gap-2.5">
           <p className="flex items-center justify-center gap-2 rounded-blok bg-biru-700 px-4 py-3 text-lg font-semibold">

@@ -113,8 +113,10 @@ function mainHeight(cx: number, cy: number, edge: number) {
   const ne = 1 - Math.hypot((cx - 15.2) / 2.9, (cy - 5.4) / 2.6);
   const n = 1 - Math.hypot((cx + 7.6) / 2.2, (cy - 14.2) / 1.9);
   const hill = Math.max(nw * 5.2, ne * 4.2, n * 3.4);
-  if (hill <= 0 || edge > 0.88) return 0;
-  return Math.min(2.5, Math.round(hill * 2) / 2);
+  // Bukit melandai sebelum tribun arena supaya tidak menembus bangunannya.
+  const room = Math.min(1, (Math.hypot(cx + 12, cy) - 5) / 1.4);
+  if (hill <= 0 || edge > 0.88 || room <= 0) return 0;
+  return Math.min(2.5, Math.round(hill * room * 2) / 2);
 }
 /** Zona Petualangan: satu bukit besar di barat dan beberapa gundukan. */
 function wildHeight(cx: number, cy: number) {

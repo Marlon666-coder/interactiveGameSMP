@@ -74,7 +74,7 @@ async function listen() {
     setTimeout(() => {
       if (event === 'PASSWORD_RECOVERY') set({ recovery: true });
       if (event === 'SIGNED_OUT' && get().mode === 'online') {
-        set({ phase: 'signed-out', mode: null, backend: null, player: null, email: null });
+        set({ phase: 'signed-out', mode: null, backend: null, email: null });
         toast('Sesi login berakhir. Silakan login lagi.', 'info');
       }
     });
@@ -174,7 +174,8 @@ export async function setNewPassword(password: string) {
 export async function signOut() {
   const { mode } = get();
   remember(null);
-  set({ phase: 'signed-out', mode: null, backend: null, player: null, email: null });
+  // player sengaja dibiarkan sampai login berikutnya: halaman permainan yang sedang ditutup masih membacanya.
+  set({ phase: 'signed-out', mode: null, backend: null, email: null });
   if (mode === 'online') await (await getSupabase()).auth.signOut({ scope: 'local' });
 }
 

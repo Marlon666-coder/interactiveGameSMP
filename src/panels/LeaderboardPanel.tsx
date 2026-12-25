@@ -15,9 +15,9 @@ const KINDS: { value: LeaderboardKind; label: string; about: string }[] = [
 ];
 const main = (r: LeaderboardRow, k: LeaderboardKind) => (k === 'xp' ? `${fmt(r.xp)} XP` : k === 'level' ? `Level ${r.level}` : `${r.wins} menang`);
 const PODIUM = [
-  { bg: '#FFC524', edge: '#B87900', h: 128, order: 'order-2' },
-  { bg: '#C9D3E8', edge: '#8A97B1', h: 96, order: 'order-1' },
-  { bg: '#DE9C64', edge: '#A5642F', h: 74, order: 'order-3' },
+  { bg: '#FFC524', edge: '#B87900', h: 138, order: 'order-2' },
+  { bg: '#C9D3E8', edge: '#8A97B1', h: 114, order: 'order-1' },
+  { bg: '#DE9C64', edge: '#A5642F', h: 98, order: 'order-3' },
 ];
 
 export default function LeaderboardPanel() {

@@ -251,10 +251,20 @@ const MOUTHS: Record<string, (g: Ctx) => void> = {
   },
 };
 
+/** Kulit gelap membutuhkan garis terang tipis di sekitar mata dan mulut supaya ekspresinya tetap terbaca. */
+export function isDarkSkin(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+  return r * 0.299 + g * 0.587 + b * 0.114 < 96;
+}
+
 /** Menggambar wajah ke kanvas. Dipakai juga oleh avatar 2D cadangan. */
-export function drawFace(g: Ctx, eyes: string, eyeColor: string, mouth: string, closed = false) {
+export function drawFace(g: Ctx, eyes: string, eyeColor: string, mouth: string, closed = false, dark = false) {
   g.save();
   g.translate(SIZE / 2, SIZE / 2);
+  if (dark) {
+    g.shadowColor = 'rgba(255, 226, 200, .85)';
+    g.shadowBlur = 7;
+  }
   (EYES[eyes] ?? EYES['mata-bulat']!)(g, eyeColor, closed);
   (MOUTHS[mouth] ?? MOUTHS['mulut-senyum']!)(g);
   g.restore();
@@ -267,14 +277,15 @@ export interface FaceMaterials {
 const cache = new Map<string, FaceMaterials>();
 
 /** Material wajah (mata terbuka dan tertutup), dibagi antar-avatar yang wajahnya sama. */
-export function faceMaterials(eyes: string, eyeColor: string, mouth: string): FaceMaterials {
-  const key = `${eyes}|${eyeColor}|${mouth}`;
+export function faceMaterials(eyes: string, eyeColor: string, mouth: string, skin: string): FaceMaterials {
+  const dark = isDarkSkin(skin);
+  const key = `${eyes}|${eyeColor}|${mouth}|${dark}`;
   const hit = cache.get(key);
   if (hit) return hit;
   const make = (closed: boolean) => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = SIZE;
-    drawFace(canvas.getContext('2d')!, eyes, eyeColor, mouth, closed);
+    drawFace(canvas.getContext('2d')!, eyes, eyeColor, mouth, closed, dark);
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 4;

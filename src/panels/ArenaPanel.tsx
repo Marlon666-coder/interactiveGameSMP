@@ -326,17 +326,19 @@ function Battle({ state }: { state: RoomState }) {
   };
   const waiting = state.players.filter((p) => !p.left && p.online && !p.answered).length;
   const endsLocal = (room.endsAt ?? 0) - useRoom.getState().skew;
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => top.current?.scrollIntoView({ block: 'nearest' }), [room.index]);
   return (
     <>
       <LinkNotice />
-      <div className="mb-5 flex items-center justify-between gap-4 pr-14">
+      <div ref={top} className="mb-5 flex items-center justify-between gap-4 pr-14">
         <div>
           <h1 className="text-lg font-semibold">Soal {room.index + 1} dari {room.total}</h1>
           {q && <p className="mt-0.5 flex items-center gap-2 text-sm text-tinta-soft"><DifficultyTag value={q.difficulty} /> {topicById(q.topic).name}, kelas {q.grade}</p>}
         </div>
         <Button size="sm" icon={DoorOpen} onClick={() => void leaveRoom(true, navigate)}>Keluar</Button>
       </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_270px]">
+      <div className="grid gap-6 min-[900px]:grid-cols-[minmax(0,1fr)_250px]">
         <div>
           {room.phase === 'question' && <div className="mb-6"><RulerTimer key={room.index} total={Math.max(1, ((room.endsAt ?? 0) - (room.startedAt ?? 0)) / 1000)} endsAt={endsLocal} stopped={false} onExpire={() => undefined} /></div>}
           {q && <QuestionCard key={`${room.round}:${room.index}`} q={q} initial={state.myAnswer ?? undefined} verdict={reveal ? { correct: !!mine?.correct, answer: reveal.answer } : null} submitting={sending} locked={me?.answered} onSubmit={(a) => void submit(a)} />}

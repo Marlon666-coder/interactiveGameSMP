@@ -3,7 +3,7 @@ import { hasWebGL } from '@/game/quality';
 import { AvatarRig } from './AvatarRig';
 import { itemById } from './catalog';
 import { DEFAULT_AVATAR, equip } from './defaults';
-import { drawFace } from './parts/face';
+import { drawFace, isDarkSkin } from './parts/face';
 import type { AvatarConfig, Slot } from './types';
 
 export type View = 'bust' | 'full' | Slot;
@@ -44,7 +44,7 @@ function frame(rig: AvatarRig, view: View): { y: number; half: number; angle: nu
     default: {
       // Seluruh badan, dengan ruang untuk topi tinggi dan sayap.
       const tall = neck + head[1];
-      return { y: tall * 0.52, half: Math.max(1.28, tall * 0.62), angle: 0.4 };
+      return { y: tall * 0.6, half: Math.max(1.45, tall * 0.74), angle: 0.4 };
     }
   }
 }
@@ -118,7 +118,7 @@ function renderFlat(c: AvatarConfig, view: View, size: number): string {
   g.save();
   g.translate(-52, 6);
   g.scale(104 / 256, 104 / 256);
-  drawFace(g, c.eyes, c.eyeColor, c.mouth);
+  drawFace(g, c.eyes, c.eyeColor, c.mouth, false, isDarkSkin(c.skin));
   g.restore();
   if (c.hair !== 'rambut-botak') box(-50, -4, 100, veil ? 22 : 30, c.hairColor, 11);
   if (c.hat) {

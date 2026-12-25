@@ -36,7 +36,14 @@ export function toast(text: string, kind: ToastKind = 'info', ms = 3800) {
 }
 export const dismissToast = (id: number) => useUi.setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
 
-export const celebrate = (items: Celebration[]) => items.length && useUi.setState((s) => ({ celebrations: [...s.celebrations, ...items] }));
+/** Menambah perayaan. Naik level selalu didahulukan dari kartu pencapaian yang masih mengantre. */
+export function celebrate(items: Celebration[]) {
+  if (!items.length) return;
+  useUi.setState((s) => {
+    const all = [...s.celebrations, ...items];
+    return { celebrations: [...all.filter((c) => c.kind === 'level'), ...all.filter((c) => c.kind !== 'level')] };
+  });
+}
 export const nextCelebration = () => useUi.setState((s) => ({ celebrations: s.celebrations.slice(1) }));
 export const holdCelebrations = (hold: boolean) => useUi.setState({ holdCelebrations: hold });
 

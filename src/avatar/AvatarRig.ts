@@ -138,7 +138,7 @@ export class AvatarRig {
     if (this.key) release(this.key);
     this.key = key;
     this.dims = built.dims;
-    this.faceMat = faceMaterials(config.eyes, config.eyeColor, config.mouth);
+    this.faceMat = faceMaterials(config.eyes, config.eyeColor, config.mouth, config.skin);
     this.face.material = this.faceMat.open;
 
     for (const bone of BONES) for (const child of [...this.bones[bone].children]) if (child.userData.part) child.removeFromParent();

@@ -125,7 +125,7 @@ function Typed({ q, value, verdict, onChange, disabled, onSubmit, autoFocus }: {
   const [pad] = useState(() => matchMedia('(pointer: coarse)').matches);
   const numeric = q.kind === 'number';
   useEffect(() => {
-    if (autoFocus && !disabled && !(pad && numeric)) input.current?.focus();
+    if (autoFocus && !disabled && !(pad && numeric)) input.current?.focus({ preventScroll: true });
   }, [autoFocus, disabled, q.id, pad, numeric]);
   return (
     <div>

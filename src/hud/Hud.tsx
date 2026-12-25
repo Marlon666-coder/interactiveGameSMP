@@ -1,4 +1,4 @@
-import { ArrowUp, CheckSquare, MapTrifold, Notebook as NotebookIcon, Shovel, Square } from '@phosphor-icons/react';
+import { ArrowUp, MapTrifold, Notebook as NotebookIcon, Shovel, Square } from '@phosphor-icons/react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { sfx } from '@/audio/engine';
@@ -157,7 +157,7 @@ export function Hud({ hidden, onMenu }: { hidden: boolean; onMenu(): void }) {
           <OnlineStatus />
         ) : (
           <div className="pointer-events-auto w-[232px] rounded-blok bg-tinta/85 px-3 py-2 text-[13px] leading-snug text-white">
-            <b className="font-semibold text-kapur-300">Mode Demo.</b> Progres hanya di perangkat ini, multiplayer tidak aktif.
+            <b className="font-semibold text-kapur-300">Mode Demo.</b> {narrow ? 'Multiplayer tidak aktif.' : 'Progres hanya di perangkat ini, multiplayer tidak aktif.'}
             {onlineConfigured && !narrow && (
               <Link to="/dunia/pengaturan" className="mt-0.5 block font-semibold underline underline-offset-2">
                 Pindah ke akun online
@@ -165,7 +165,15 @@ export function Hud({ hidden, onMenu }: { hidden: boolean; onMenu(): void }) {
             )}
           </div>
         )}
-        {goal && !narrow && <GoalCard key={goal.id} goal={goal} />}
+        {goal &&
+          (narrow ? (
+            <Link to={goal.open} onClick={() => sfx('klik')} className="pointer-events-auto flex w-[232px] items-start gap-2 rounded-blok bg-kapur-100 px-3 py-2 text-[13px] font-semibold leading-snug">
+              <Square size={17} weight="bold" className="mt-px shrink-0 text-kapur-600" aria-hidden />
+              {goal.text}
+            </Link>
+          ) : (
+            <GoalCard key={goal.id} goal={goal} />
+          ))}
         {showFps && <span className="angka rounded-[6px] bg-tinta/80 px-2 py-0.5 text-xs text-white">{fps} FPS</span>}
       </div>
 
@@ -185,13 +193,6 @@ export function Hud({ hidden, onMenu }: { hidden: boolean; onMenu(): void }) {
           </>
         )}
       </div>
-
-      {narrow && goal && (
-        <Link to={goal.open} className="pointer-events-auto absolute left-3 top-[132px] flex max-w-[232px] items-center gap-2 rounded-blok bg-kapur-100 px-3 py-2 text-[13px] font-semibold leading-snug" onClick={() => sfx('klik')} style={{ top: online ? 136 : 152 }}>
-          <CheckSquare size={17} weight="bold" className="shrink-0 text-kapur-600" aria-hidden />
-          {goal.text}
-        </Link>
-      )}
 
       <div className={cx('absolute left-3 sm:left-4', touch ? 'bottom-44' : 'bottom-4')} style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>
         {online && <ChatLog />}

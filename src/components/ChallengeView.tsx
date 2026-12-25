@@ -108,6 +108,9 @@ export function ChallengeView({ session: initial, title, onResult, actions }: { 
   const [xp, setXp] = useState(0);
   const top = useRef<HTMLDivElement>(null);
   const told = useRef<HTMLDivElement>(null);
+  // Disimpan di ref supaya render ulang pemanggil tidak memulai ulang sesi.
+  const notify = useRef(onResult);
+  notify.current = onResult;
 
   const finish = useCallback(async () => {
     setStage({ t: 'loading' });
@@ -118,14 +121,14 @@ export function ChallengeView({ session: initial, title, onResult, actions }: { 
       setStage({ t: 'done', result });
       sfx(result.reward.granted ? 'koin' : 'tutup', Math.ceil(result.reward.coins / 8));
       applyPlayer(result.player);
-      onResult?.(result);
+      notify.current?.(result);
       // Perayaan level ditunda sebentar supaya hasil sesi sempat terbaca.
       setTimeout(() => holdCelebrations(false), 1500);
     } catch (e) {
       holdCelebrations(false);
       setStage({ t: 'error', message: errorMessage(e), retry: () => void finish() });
     }
-  }, [initial.id, onResult]);
+  }, [initial.id]);
 
   const next = useCallback(async () => {
     setStage({ t: 'loading' });

@@ -12,10 +12,11 @@ export default function TreasurePanel() {
   const [session] = useState(() => useChallenge.getState().treasure);
   const navigate = useNavigate();
   useEffect(
-    () => () => {
-      // Ditinggalkan tanpa berhasil: peti terkubur lagi.
-      if (!useWorld.getState().chest?.open) useWorld.setState({ chest: null });
-    },
+    () => () =>
+      void setTimeout(() => {
+        // Ditinggalkan tanpa berhasil: peti terkubur lagi.
+        if (!window.location.hash.startsWith('#/dunia/harta') && !useWorld.getState().chest?.open) useWorld.setState({ chest: null });
+      }),
     [],
   );
   if (!session) {
