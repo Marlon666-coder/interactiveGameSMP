@@ -27,7 +27,7 @@ export async function connectWorld() {
   if (mode !== 'online' || !player) return;
   useOnline.setState({ status: 'connecting' });
   try {
-    await worldRoom.connect(await getSupabase(), player, saved());
+    worldRoom.connect(await getSupabase(), player, saved());
   } catch {
     useOnline.setState({ status: 'failed' });
   }

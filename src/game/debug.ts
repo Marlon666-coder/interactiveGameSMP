@@ -13,7 +13,7 @@ export function installDebug() {
       lain: () =>
         Object.values(useOnline.getState().players).map((p) => {
           const m = worldRoom.remotes.get(p.id);
-          return { username: p.username, level: p.level, hat: p.avatar.hat, posisi: m?.known ? { x: m.x, y: m.y, z: m.z } : null };
+          return { username: p.username, level: p.level, hat: p.avatar.hat, build: p.avatar.build, posisi: m?.known ? { x: m.x, y: m.y, z: m.z } : null };
         }),
       pindah: (x: number, z: number) => void (live.teleport = { x, y: 0, z, yaw: 0 }),
     },

@@ -11,12 +11,9 @@ begin
     'player_progress', 'player_topic_stats', 'achievements', 'player_achievements', 'daily_progress', 'treasure_claims', 'reward_ledger',
     'match_rooms', 'match_players', 'match_questions', 'match_answers', 'match_results']
   loop
-    execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on table public.%I from anon, authenticated', t);
   end loop;
 end $$;
-alter table private.match_heartbeats enable row level security;
-alter table private.blocked_words enable row level security;
 
 -- Katalog yang boleh dibaca semua pengunjung.
 grant select on public.topics, public.items, public.achievements to anon, authenticated;

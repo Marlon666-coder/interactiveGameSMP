@@ -1,4 +1,4 @@
-import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { create } from 'zustand';
 import { sfx } from '@/audio/engine';
 import { sanitizeAvatar } from '@/avatar/defaults';
@@ -9,6 +9,7 @@ import { callRpc } from '@/services/supabaseBackend';
 import { useSession } from '@/stores/session';
 import { toast } from '@/stores/ui';
 import { GameError } from '@/types/game';
+import { LiveChannel } from './channel';
 import { chatText } from './quickChat';
 import type { RoomState } from './types';
 
@@ -42,7 +43,7 @@ const GONE = ['NOT_A_MEMBER', 'ROOM_UNKNOWN', 'NOT_AUTHENTICATED'];
  */
 class RoomSync {
   private client: SupabaseClient | null = null;
-  private channel: RealtimeChannel | null = null;
+  private link: LiveChannel | null = null;
   private poll: ReturnType<typeof setInterval> | null = null;
   private soon: ReturnType<typeof setTimeout> | null = null;
   private phaseTimer: ReturnType<typeof setTimeout> | null = null;
@@ -83,28 +84,27 @@ class RoomSync {
     useRoom.setState({ ...EMPTY, id, link: 'connecting' });
     await this.refresh();
     if (useRoom.getState().id !== id) return;
-    const client = this.client!;
-    try {
-      await client.realtime.setAuth();
-    } catch {
-      /* polling tetap berjalan */
-    }
-    const channel = client.channel(`room:${id}`, { config: { private: true, broadcast: { self: false, ack: false } } });
-    this.channel = channel;
-    channel.on('broadcast', { event: 'sync' }, () => this.refreshSoon());
-    channel.on('broadcast', { event: 'c' }, ({ payload }) => {
-      const { i, m } = (payload ?? {}) as { i?: unknown; m?: unknown };
-      const who = useRoom.getState().state?.players.find((p) => p.id === i);
-      const text = chatText(m);
-      if (who && text) this.addChat(who.username, text);
+    const link: LiveChannel = new LiveChannel({
+      client: this.client!,
+      topic: `room:${id}`,
+      config: { private: true, broadcast: { self: false, ack: false } },
+      listen: (channel) => {
+        channel.on('broadcast', { event: 'sync' }, () => this.refreshSoon());
+        channel.on('broadcast', { event: 'c' }, ({ payload }) => {
+          const { i, m } = (payload ?? {}) as { i?: unknown; m?: unknown };
+          const who = useRoom.getState().state?.players.find((p) => p.id === i);
+          const text = chatText(m);
+          if (who && text) this.addChat(who.username, text);
+        });
+      },
+      // Selama channel terputus, pembacaan berkala di bawah tetap menjalankan pertandingan.
+      onStatus: (status) => {
+        if (this.link !== link) return;
+        useRoom.setState({ link: status });
+        if (status === 'online') this.refreshSoon();
+      },
     });
-    channel.subscribe((status) => {
-      if (this.channel !== channel) return;
-      if (status === 'SUBSCRIBED') {
-        useRoom.setState({ link: 'online' });
-        this.refreshSoon();
-      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') useRoom.setState({ link: 'reconnecting' });
-    });
+    this.link = link;
     this.poll = setInterval(() => void this.refresh(), POLL_MS);
   }
 
@@ -164,7 +164,7 @@ class RoomSync {
     const { id } = useRoom.getState();
     if (!id) throw new GameError('NOT_A_MEMBER');
     await this.rpc(fn, { p_room: id, ...args });
-    void this.channel?.send({ type: 'broadcast', event: 'sync', payload: {} });
+    this.link?.send('sync', {});
     await this.refresh();
   }
   ready = (on: boolean) => this.act('set_ready', { p_ready: on });
@@ -178,7 +178,7 @@ class RoomSync {
     if (!id) return;
     try {
       await this.rpc('leave_room', { p_room: id });
-      void this.channel?.send({ type: 'broadcast', event: 'sync', payload: {} });
+      this.link?.send('sync', {});
     } catch (e) {
       if (!GONE.includes(errorCode(e))) throw e;
     }
@@ -189,9 +189,8 @@ class RoomSync {
     const text = chatText(messageId);
     const me = useSession.getState().player;
     const now = performance.now();
-    if (!text || !me || !this.channel || now - this.chatAt < 1200) return false;
+    if (!text || !me || now - this.chatAt < 1200 || !this.link?.send('c', { i: me.id, m: messageId })) return false;
     this.chatAt = now;
-    void this.channel.send({ type: 'broadcast', event: 'c', payload: { i: me.id, m: messageId } });
     this.addChat(me.username, text);
     return true;
   }
@@ -204,8 +203,9 @@ class RoomSync {
   close() {
     for (const t of [this.poll, this.soon, this.phaseTimer]) if (t) clearTimeout(t);
     this.poll = this.soon = this.phaseTimer = null;
-    if (this.channel) void this.client?.removeChannel(this.channel);
-    this.channel = null;
+    const { link } = this;
+    this.link = null;
+    link?.close();
     useRoom.setState(EMPTY);
   }
 }

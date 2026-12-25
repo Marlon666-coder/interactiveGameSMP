@@ -1,18 +1,23 @@
-import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { sfx } from '@/audio/engine';
 import type { Emote } from '@/avatar/AvatarRig';
 import { sanitizeAvatar } from '@/avatar/defaults';
 import { live, playEmote } from '@/game/live';
 import { useSettings } from '@/stores/settings';
 import type { PlayerState } from '@/types/game';
+import { isMessageLimit, LiveChannel } from './channel';
 import { chatText, isEmote } from './quickChat';
 import { FLAG_GROUNDED, FLAG_JUMP, readPacket, RemoteMotion, writePacket, type Packet } from './remoteMotion';
 import { pushLog, showBubble, useOnline, type RemoteInfo } from './store';
 
 /** Batas pemain per dunia supaya lalu lintas pesan tetap di bawah kuota paket gratis Supabase. */
 export const WORLD_CAPACITY = 12;
-/** Anggaran pesan per detik untuk posisi (kuota gratis 100 pesan/detik per proyek). */
+/** Anggaran pesan per detik untuk posisi. Kuota gratis 100 pesan/detik berlaku untuk seluruh proyek, jadi dunia umum berikutnya mendapat bagian lebih kecil. */
 const BUDGET = 75;
+const budgetFor = (world: string) => BUDGET / Number(/^umum-([1-9]\d?)$/.exec(world)?.[1] ?? 1);
+/** Server menutup channel kalau seorang pemain memanggil presence lebih dari 5 kali dalam 30 detik. Satu jatah disisakan untuk menyambung ulang. */
+const TRACK_WINDOW = 30_000;
+const TRACK_LIMIT = 4;
 export const WORLD_CODE = /^[a-z0-9-]{3,24}$/;
 
 interface Meta {
@@ -39,83 +44,101 @@ class WorldRoom {
   readonly remotes = new Map<string, RemoteMotion>();
   readonly emotes = new Map<string, Emote>();
   private client: SupabaseClient | null = null;
-  private channel: RealtimeChannel | null = null;
+  private link: LiveChannel | null = null;
   private me: PlayerState | null = null;
   private joinedAt = 0;
+  private fullBudget = BUDGET;
   private budget = BUDGET;
+  private calmSince = 0;
+  private tracked: number[] = [];
+  private trackTimer: ReturnType<typeof setTimeout> | null = null;
   private sent: { p: Packet; at: number } | null = null;
   private pendingJump = false;
   private wasGrounded = true;
   private greetAt = 0;
   private chatAt = 0;
   private heard = new Map<string, number>();
-  private token = 0;
   private synced = false;
 
   /** Masuk ke dunia. Tanpa kode, pemain ditempatkan di dunia umum yang masih punya tempat. */
-  async connect(client: SupabaseClient, me: PlayerState, code: string | null) {
+  connect(client: SupabaseClient, me: PlayerState, code: string | null) {
     this.disconnect();
-    const token = ++this.token;
     this.client = client;
     this.me = me;
     useOnline.setState({ status: 'connecting', self: me.id, world: null });
-    try {
-      await client.realtime.setAuth();
-    } catch {
-      /* subscribe di bawah akan melaporkan kegagalannya */
-    }
-    if (token !== this.token) return;
-    this.join(code ?? 'umum-1', !code, token);
+    this.join(code ?? 'umum-1', !code);
   }
 
-  private join(name: string, auto: boolean, token: number) {
+  private join(name: string, auto: boolean) {
     const { client, me } = this;
     if (!client || !me) return;
     this.synced = false;
     this.joinedAt = Date.now();
-    const channel = client.channel(`world:${name}`, { config: { private: true, presence: { key: me.id }, broadcast: { self: false, ack: false } } });
-    this.channel = channel;
-    const current = () => token === this.token && this.channel === channel;
+    this.budget = this.fullBudget = budgetFor(name);
+    const link: LiveChannel = new LiveChannel({
+      client,
+      topic: `world:${name}`,
+      config: { private: true, presence: { key: me.id }, broadcast: { self: false, ack: false } },
+      listen: (channel) => {
+        channel.on('presence', { event: 'sync' }, () => {
+          if (this.link !== link) return;
+          const state = channel.presenceState<Meta>();
+          const others = Object.keys(state).filter((id) => id !== me.id).length;
+          if (auto && !this.synced && others >= WORLD_CAPACITY) {
+            // Penuh: pindah ke dunia umum berikutnya.
+            const n = Number(name.split('-')[1]) + 1;
+            this.link = null;
+            link.close();
+            if (n < 50) this.join(`umum-${n}`, true);
+            return;
+          }
+          this.applyPresence(state);
+        });
+        channel.on('broadcast', { event: 'p' }, ({ payload }) => {
+          const id = String((payload as { i?: unknown })?.i ?? '');
+          const p = readPacket((payload as { p?: unknown })?.p);
+          if (!p || id === me.id) return;
+          let m = this.remotes.get(id);
+          if (!m) this.remotes.set(id, (m = new RemoteMotion()));
+          m.receive(p, performance.now());
+        });
+        channel.on('broadcast', { event: 'c' }, ({ payload }) => this.onChat(payload as { i?: unknown; m?: unknown }));
+        channel.on('broadcast', { event: 'e' }, ({ payload }) => {
+          const { i, m } = (payload ?? {}) as { i?: unknown; m?: unknown };
+          if (isEmote(m) && useOnline.getState().players[String(i)]) this.emotes.set(String(i), m);
+        });
+      },
+      onStatus: (status, reason) => {
+        if (this.link !== link) return;
+        if (status === 'online') {
+          this.announce(true);
+          this.greetAt = performance.now() + 250;
+          useOnline.setState({ status, world: name });
+          return;
+        }
+        if (isMessageLimit(reason)) {
+          // Kuota pesan proyek terlampaui: kirim posisi lebih jarang setelah tersambung lagi.
+          this.budget = Math.max(8, this.budget / 2);
+          this.calmSince = performance.now();
+        }
+        useOnline.setState({ status: useOnline.getState().world === null ? 'failed' : 'reconnecting' });
+      },
+    });
+    this.link = link;
+  }
 
-    channel.on('presence', { event: 'sync' }, () => {
-      if (!current()) return;
-      const state = channel.presenceState<Meta>();
-      const others = Object.keys(state).filter((id) => id !== me.id).length;
-      if (auto && !this.synced && others >= WORLD_CAPACITY) {
-        // Penuh: pindah ke dunia umum berikutnya.
-        const n = Number(name.split('-')[1]) + 1;
-        void client.removeChannel(channel);
-        if (n < 50) this.join(`umum-${n}`, true, token);
-        return;
-      }
-      this.applyPresence(state);
-    });
-    channel.on('broadcast', { event: 'p' }, ({ payload }) => {
-      const id = String((payload as { i?: unknown })?.i ?? '');
-      const p = readPacket((payload as { p?: unknown })?.p);
-      if (!p || id === me.id) return;
-      let m = this.remotes.get(id);
-      if (!m) this.remotes.set(id, (m = new RemoteMotion()));
-      m.receive(p, performance.now());
-    });
-    channel.on('broadcast', { event: 'c' }, ({ payload }) => this.onChat(payload as { i?: unknown; m?: unknown }));
-    channel.on('broadcast', { event: 'e' }, ({ payload }) => {
-      const { i, m } = (payload ?? {}) as { i?: unknown; m?: unknown };
-      if (isEmote(m) && useOnline.getState().players[String(i)]) this.emotes.set(String(i), m);
-    });
-    channel.subscribe((status, error) => {
-      if (!current()) return;
-      if (status === 'SUBSCRIBED') {
-        void channel.track(this.meta());
-        this.greetAt = performance.now() + 250;
-        useOnline.setState({ status: 'online', world: name });
-      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-        const wasOnline = useOnline.getState().world !== null;
-        // Kena batas pesan per detik: kirim posisi lebih jarang setelah tersambung lagi.
-        if (/rate|too many|messages per second/i.test(error?.message ?? '')) this.budget = Math.max(15, this.budget / 2);
-        useOnline.setState({ status: wasOnline ? 'reconnecting' : 'failed' });
-      }
-    });
+  /** Mengabarkan nama, level, dan avatar lewat presence. Perubahan yang terlalu rapat digabung dan dikirim belakangan. */
+  private announce(joining = false) {
+    if (this.trackTimer) clearTimeout(this.trackTimer);
+    this.trackTimer = null;
+    const now = Date.now();
+    this.tracked = this.tracked.filter((t) => now - t < TRACK_WINDOW);
+    if (!joining && this.tracked.length >= TRACK_LIMIT) {
+      this.trackTimer = setTimeout(() => this.announce(), this.tracked[this.tracked.length - TRACK_LIMIT]! + TRACK_WINDOW + 250 - now);
+      return;
+    }
+    this.tracked.push(now);
+    this.link?.track({ ...this.meta() });
   }
 
   private meta(): Meta {
@@ -172,14 +195,14 @@ class WorldRoom {
     const now = performance.now();
     if (!text || !this.me || useOnline.getState().status !== 'online' || now - this.chatAt < 1200) return false;
     this.chatAt = now;
-    void this.channel?.send({ type: 'broadcast', event: 'c', payload: { i: this.me.id, m: messageId } });
+    this.link?.send('c', { i: this.me.id, m: messageId });
     showBubble(this.me.id, text);
     pushLog(this.me.username, text);
     return true;
   }
   emote(e: Emote) {
     playEmote(e);
-    if (useOnline.getState().status === 'online' && this.me) void this.channel?.send({ type: 'broadcast', event: 'e', payload: { i: this.me.id, m: e } });
+    if (useOnline.getState().status === 'online' && this.me) this.link?.send('e', { i: this.me.id, m: e });
   }
 
   /** Dipanggil tiap frame. Posisi hanya dikirim kalau pemain lain tidak bisa menebaknya sendiri. */
@@ -192,6 +215,10 @@ class WorldRoom {
     if (status !== 'online' || !others || !this.me) {
       this.pendingJump = false;
       return;
+    }
+    if (this.budget < this.fullBudget && now - this.calmSince > 60_000) {
+      this.budget = Math.min(this.fullBudget, this.budget * 1.25);
+      this.calmSince = now;
     }
     const greet = this.greetAt > 0 && now >= this.greetAt;
     let movers = 1;
@@ -215,26 +242,27 @@ class WorldRoom {
     this.sent = { p, at: now };
     this.pendingJump = false;
     this.greetAt = 0;
-    void this.channel?.send({ type: 'broadcast', event: 'p', payload: { i: this.me.id, p: writePacket(p) } });
+    this.link?.send('p', { i: this.me.id, p: writePacket(p) });
   }
 
   /** Mengabarkan perubahan nama, level, atau avatar. */
   updateMe(me: PlayerState) {
     const old = this.me;
     this.me = me;
-    if (!old || !this.channel || useOnline.getState().status !== 'online') return;
-    if (old.username !== me.username || old.level !== me.level || JSON.stringify(old.avatar) !== JSON.stringify(me.avatar)) void this.channel.track(this.meta());
+    if (!old || useOnline.getState().status !== 'online') return;
+    if (old.username !== me.username || old.level !== me.level || JSON.stringify(old.avatar) !== JSON.stringify(me.avatar)) this.announce();
   }
 
   disconnect() {
-    this.token++;
-    if (this.channel) void this.client?.removeChannel(this.channel);
-    this.channel = null;
+    const { link } = this;
+    this.link = null;
+    link?.close();
+    if (this.trackTimer) clearTimeout(this.trackTimer);
+    this.trackTimer = null;
     this.client = null;
     this.me = null;
     this.sent = null;
     this.greetAt = 0;
-    this.budget = BUDGET;
     this.remotes.clear();
     this.emotes.clear();
     useOnline.setState({ status: 'off', world: null, self: null, players: {}, bubbles: {}, log: [] });

@@ -37,7 +37,7 @@ export const ANON_KEY = sign({ role: 'anon', iss: 'emulator', exp: 4102444800 })
 interface Socket {
   ws: WebSocket;
   /** topik -> data langganan */
-  channels: Map<string, { joinRef: string; topic: string; claims: Claims; key: string; self: boolean }>;
+  channels: Map<string, { joinRef: string; topic: string; claims: Claims; key: string; self: boolean; tracks: number[] }>;
 }
 interface Room {
   members: Map<Socket, { key: string }>;
@@ -53,6 +53,12 @@ export interface Emulator {
   averageSince(ms: number): number;
   /** Memutus sambungan WebSocket seorang pemain, untuk menguji penyambungan ulang. */
   dropSockets(uid: string): number;
+  /** Menutup channel seorang pemain dari sisi server, seperti saat kuota terlampaui atau token kedaluwarsa. */
+  closeChannels(uid: string, message: string): number;
+  /** Benar kalau pemain itu sedang bergabung di channel dengan awalan topik tersebut. */
+  joined(uid: string, prefix: string): boolean;
+  /** Alasan semua penutupan channel yang dilakukan server sejauh ini. */
+  closures: string[];
   close(): Promise<void>;
 }
 
@@ -204,6 +210,16 @@ export async function startEmulator(port = 0): Promise<Emulator> {
     if (Object.keys(gone).length) diff(topic, {}, gone);
     if (!room.members.size) rooms.delete(topic);
   }
+  /** Server asli mengirim pesan `system` lalu `phx_close`. Klien tidak bergabung lagi dengan sendirinya setelah itu. */
+  const closures: string[] = [];
+  function shut(s: Socket, topic: string, message: string) {
+    const c = s.channels.get(topic);
+    if (!c) return;
+    closures.push(message);
+    text(s, c.joinRef, null, `realtime:${topic}`, 'system', { extension: 'system', status: 'error', message, channel: topic });
+    leave(s, topic);
+    text(s, c.joinRef, null, `realtime:${topic}`, 'phx_close', {});
+  }
   async function onText(s: Socket, raw: string) {
     const [joinRef, ref, full, event, payload] = JSON.parse(raw) as [string | null, string, string, string, Record<string, unknown>];
     if (full === 'phoenix') return text(s, null, ref, full, 'phx_reply', { status: 'ok', response: {} });
@@ -219,7 +235,7 @@ export async function startEmulator(port = 0): Promise<Emulator> {
       const room = rooms.get(topic) ?? { members: new Map(), presence: new Map() };
       rooms.set(topic, room);
       const key = config.presence?.key || randomUUID();
-      s.channels.set(topic, { joinRef: joinRef!, topic, claims, key, self: !!config.broadcast?.self });
+      s.channels.set(topic, { joinRef: joinRef!, topic, claims, key, self: !!config.broadcast?.self, tracks: [] });
       room.members.set(s, { key });
       reply('ok', { postgres_changes: [] });
       text(s, null, null, full, 'presence_state', Object.fromEntries([...room.presence].map(([k, p]) => [k, { metas: p.metas }])));
@@ -241,6 +257,9 @@ export async function startEmulator(port = 0): Promise<Emulator> {
       const room = rooms.get(topic);
       if (!c || !room) return;
       count();
+      const now = Date.now();
+      c.tracks = [...c.tracks.filter((t) => now - t < 30_000), now];
+      if (c.tracks.length > 5) return shut(s, topic, 'Client presence rate limit exceeded');
       if (!(await permitted(c.claims, topic, 'presence')).write) return reply('error', { reason: 'Unauthorized' });
       const old = room.presence.get(c.key);
       if (payload.event === 'untrack') {
@@ -333,6 +352,16 @@ export async function startEmulator(port = 0): Promise<Emulator> {
       }
       return n;
     },
+    closeChannels(uid, message) {
+      let n = 0;
+      for (const s of sockets) for (const [topic, c] of [...s.channels]) if (c.claims.sub === uid) {
+        shut(s, topic, message);
+        n++;
+      }
+      return n;
+    },
+    joined: (uid, prefix) => [...sockets].some((s) => [...s.channels].some(([topic, c]) => c.claims.sub === uid && topic.startsWith(prefix))),
+    closures,
     async close() {
       wss.close();
       for (const s of sockets) s.ws.terminate();

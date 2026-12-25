@@ -9,10 +9,12 @@ create table private.match_heartbeats (
   seen_at timestamptz not null default now(),
   primary key (room_id, player_id)
 );
+alter table private.match_heartbeats enable row level security;
 
 -- Kata yang tidak boleh ada di nama pemain. whole = true hanya ditolak kalau menjadi seluruh nama,
 -- supaya nama asli seperti Basuki atau Nazira tidak ikut tertolak.
 create table private.blocked_words (word text primary key, whole boolean not null default false);
+alter table private.blocked_words enable row level security;
 insert into private.blocked_words (word, whole) values
   ('anjing', false), ('babi', false), ('bangsat', false), ('bajingan', false), ('kontol', false), ('memek', false), ('ngentot', false),
   ('entot', false), ('jancok', false), ('jancuk', false), ('goblok', false), ('tolol', false), ('pepek', false), ('pelacur', false),

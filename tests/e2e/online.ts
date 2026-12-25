@@ -5,7 +5,7 @@ import { ANON_KEY, startEmulator } from '../emulator/server';
 import { fillAnswer, openBrowser, watch, type Watched } from './browser';
 import { assert, buildSite, reporter, serveSite, sleep, until } from './site';
 
-type Debug = { aku(): { x: number; z: number; coord: { x: number; y: number }; fps: number }; lain(): { username: string; level: number; hat: string | null; posisi: { x: number; z: number } | null }[]; pindah(x: number, z: number): void };
+type Debug = { aku(): { x: number; z: number; coord: { x: number; y: number }; fps: number }; lain(): { username: string; level: number; hat: string | null; build: string; posisi: { x: number; z: number } | null }[]; pindah(x: number, z: number): void };
 declare global {
   interface Window {
     mathverse: Debug;
@@ -84,6 +84,33 @@ export async function online(shots?: string) {
       assert(rows[0].coins === 450 && rows[0].hat === 'topi-bisbol', `saldo dan topi tersimpan di database: ${JSON.stringify(rows[0])}`);
     });
 
+    let build = '';
+    await t.step('server menutup channel: dunia tersambung lagi sendiri', async () => {
+      assert(emu.closeChannels(await idOf('Budi'), 'Too many messages per second') > 0, 'channel Budi ditutup server');
+      await budi.getByText('Menyambung ulang…').waitFor({ timeout: 4000 });
+      await budi.getByText('2 pemain di sini').waitFor({ timeout: 15_000 });
+      await ani.evaluate(() => (location.hash = '#/dunia'));
+      await until(async () => (await others(ani)).some((p) => p.username === 'Budi'), 'Budi muncul lagi di layar Ani');
+      await budi.evaluate(() => window.mathverse.pindah(-6, 8));
+      await until(async () => {
+        const p = (await others(ani))[0]?.posisi;
+        return p && Math.hypot(p.x + 6, p.z - 8) < 1;
+      }, 'posisi Budi terkirim lagi setelah tersambung');
+    });
+    await t.step('ganti avatar berkali-kali tidak melewati batas presence', async () => {
+      await ani.evaluate(() => (location.hash = '#/dunia/studio'));
+      await ani.getByRole('tab', { name: 'Tubuh' }).click();
+      const { rows } = await emu.db.admin.query("select avatar->>'build' as build from profiles where username = 'Ani'");
+      for (let i = 0; i < 7; i++) {
+        build = (i % 2 === 0) === (rows[0].build === 'kekar') ? 'mungil' : 'kekar';
+        await ani.getByRole('button', { name: build === 'kekar' ? 'Kekar' : 'Mungil' }).click();
+        await ani.getByRole('button', { name: 'Simpan avatar' }).click();
+        await until(async () => (await emu.db.admin.query("select avatar->>'build' as build from profiles where username = 'Ani'")).rows[0].build === build, `avatar ke-${i + 1} tersimpan`);
+      }
+      assert(!emu.closures.some((c) => /presence/.test(c)), `server tidak menutup channel karena presence: ${emu.closures}`);
+      assert(emu.joined(await idOf('Ani'), 'world:'), 'Ani tetap terhubung ke dunia');
+    });
+
     let code = '';
     let cici!: Page;
     await t.step('membuat room dan bergabung dengan kode maupun tautan', async () => {
@@ -148,6 +175,14 @@ export async function online(shots?: string) {
       await respond(cici, 1, plan[1]![2]);
       for (const p of [ani, budi, cici]) await p.getByText('Caranya').waitFor({ timeout: 8000 });
       assert(cici.url().includes(`/dunia/arena/${code}`), 'Cici dibawa kembali ke arena');
+    });
+    await t.step('server menutup channel room: pertandingan jalan terus dan channel kembali', async () => {
+      const id = await idOf('Ani');
+      assert(emu.closeChannels(id, 'Token has expired') > 0, 'channel Ani ditutup server');
+      await until(async () => emu.joined(id, 'room:') && emu.joined(id, 'world:'), 'Ani bergabung lagi ke room dan dunia');
+      // Perubahan avatar terakhir yang tadi ditunda sudah sampai di pemain lain.
+      await until(async () => (await others(budi)).find((p) => p.username === 'Ani')?.build === build, 'avatar terakhir Ani terlihat di layar Budi');
+      assert(!emu.closures.some((c) => /presence/.test(c)), `tidak ada penutupan karena presence: ${emu.closures}`);
     });
     await t.step('sisa soal sampai papan hasil akhir', async () => {
       for (let i = 2; i < 10; i++) {

@@ -1,8 +1,10 @@
 /**
  * Membuat berkas seed database dari sumber yang sama dengan aplikasi (katalog item, pencapaian, titik harta, bank soal).
  *
- *   npm run seed                                 bank soal bawaan (3 variasi per bentuk soal)
- *   npm run seed -- --variants 6 --salt rahasia  bank soal lebih besar dan berbeda dari yang ada di repo publik
+ *   npm run seed
+ *     supabase/seed.sql dan supabase/seed/: katalog dan bank soal bawaan (3 variasi per bentuk soal).
+ *   npm run seed -- --variants 6 --salt "kata rahasia"
+ *     supabase/rahasia/ (diabaikan git): bank soal yang kuncinya tidak ada di repo publik, menggantikan yang bawaan.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { ITEMS } from '../src/avatar/catalog';
@@ -16,18 +18,20 @@ const arg = (name: string, fallback: string) => {
   const i = process.argv.indexOf(`--${name}`);
   return i > 0 ? (process.argv[i + 1] ?? fallback) : fallback;
 };
-const variants = Math.max(1, Math.min(20, Number(arg('variants', '3'))));
+// Lebih dari 12 variasi membuat berkasnya melewati batas ukuran SQL Editor Supabase (sekitar 1 MB).
+const variants = Math.max(1, Math.min(12, Number(arg('variants', '3')) || 3));
 const salt = arg('salt', '');
+const questionDir = salt ? 'supabase/rahasia' : 'supabase/seed';
 
 /** Menulis baris sebagai JSON supaya tidak perlu meloloskan tanda kutip satu per satu. */
-function upsert(table: string, columns: Record<string, string>, rows: Record<string, unknown>[], key: string) {
+function upsert(table: string, columns: Record<string, string>, rows: Record<string, unknown>[], key: string, alsoSet = '') {
   const names = Object.keys(columns);
   const json = `[\n${rows.map((r) => JSON.stringify(r)).join(',\n')}\n]`;
   if (json.includes('$mv$')) throw new Error('Penanda kutip bentrok dengan isi data');
   return [
     `insert into public.${table} (${names.join(', ')})`,
     `select ${names.join(', ')} from jsonb_to_recordset($mv$${json}$mv$::jsonb) as r (${names.map((n) => `${n} ${columns[n]}`).join(', ')})`,
-    `on conflict (${key}) do update set ${names.filter((n) => n !== key).map((n) => `${n} = excluded.${n}`).join(', ')};`,
+    `on conflict (${key}) do update set ${names.filter((n) => n !== key).map((n) => `${n} = excluded.${n}`).join(', ')}${alsoSet};`,
     '',
   ].join('\n');
 }
@@ -49,8 +53,8 @@ const base =
   '\n' +
   upsert('treasure_spots', { id: 'smallint', x: 'smallint', y: 'smallint', clue_x: 'text', clue_y: 'text' }, TREASURE_SPOTS.map((s) => ({ id: s.id, x: s.x, y: s.y, clue_x: s.clueX, clue_y: s.clueY })), 'id');
 
-mkdirSync('supabase/seed', { recursive: true });
-writeFileSync('supabase/seed.sql', base);
+mkdirSync(questionDir, { recursive: true });
+if (!salt) writeFileSync('supabase/seed.sql', base);
 
 const shortId = (key: string) => `q${hashString(`${salt}|${key}`).toString(36)}${hashString(`${key}|${salt}|2`).toString(36)}`;
 const ids = new Set<string>();
@@ -80,7 +84,9 @@ for (const grade of [7, 8, 9] as const) {
   }
   total += rows.length;
   const columns = { id: 'text', grade: 'smallint', topic: 'text', difficulty: 'text', type: 'text', kind: 'text', template: 'text', question: 'text', options: 'jsonb', figure: 'jsonb', unit: 'text', hint: 'text', time_limit: 'smallint', correct_answer: 'jsonb', explanation: 'jsonb' };
-  writeFileSync(`supabase/seed/bank_soal_kelas_${grade}.sql`, header(`bank soal kelas ${grade} (${rows.length} soal)`) + upsert('math_questions', columns, rows, 'id'));
+  // Soal lama dinonaktifkan, bukan dihapus, karena riwayat jawaban pemain masih merujuk ke sana.
+  const replaceOld = salt ? `update public.math_questions set active = false where grade = ${grade};\n\n` : '';
+  writeFileSync(`${questionDir}/bank_soal_kelas_${grade}.sql`, header(`bank soal kelas ${grade} (${rows.length} soal)`) + replaceOld + upsert('math_questions', columns, rows, 'id', ', active = true'));
   console.log(`kelas ${grade}: ${rows.length} soal`);
 }
-console.log(`total: ${total} soal, ${ITEMS.length} item, ${ACHIEVEMENTS.length} pencapaian`);
+console.log(salt ? `total: ${total} soal, ditulis ke ${questionDir}/` : `total: ${total} soal, ${ITEMS.length} item, ${ACHIEVEMENTS.length} pencapaian`);

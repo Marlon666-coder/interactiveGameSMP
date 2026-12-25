@@ -1,6 +1,6 @@
 -- MATHVERSE 1/6: tabel.
 -- Semua perubahan data pemain dilakukan lewat fungsi RPC di berkas berikutnya.
--- Hak akses dan RLS diatur di 20261225000600_security.sql.
+-- RLS menyala sejak tabel dibuat; aturan bacanya diatur di 20261225000600_security.sql.
 
 create table public.topics (
   id text primary key,
@@ -257,3 +257,25 @@ create table public.match_results (
   unique (room_id, round, player_id)
 );
 create index match_results_player_idx on public.match_results (player_id, created_at desc);
+
+-- Tanpa aturan (policy), RLS menutup tabel sepenuhnya. Jadi tidak ada yang sempat terbuka sebelum berkas 6/6 dijalankan.
+alter table public.topics enable row level security;
+alter table public.profiles enable row level security;
+alter table public.player_stats enable row level security;
+alter table public.items enable row level security;
+alter table public.player_inventory enable row level security;
+alter table public.math_questions enable row level security;
+alter table public.treasure_spots enable row level security;
+alter table public.challenge_sessions enable row level security;
+alter table public.player_progress enable row level security;
+alter table public.player_topic_stats enable row level security;
+alter table public.achievements enable row level security;
+alter table public.player_achievements enable row level security;
+alter table public.daily_progress enable row level security;
+alter table public.treasure_claims enable row level security;
+alter table public.reward_ledger enable row level security;
+alter table public.match_rooms enable row level security;
+alter table public.match_players enable row level security;
+alter table public.match_questions enable row level security;
+alter table public.match_answers enable row level security;
+alter table public.match_results enable row level security;

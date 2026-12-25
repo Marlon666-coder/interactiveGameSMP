@@ -18,7 +18,7 @@ export async function buildSite(name: string, env: Record<string, string>): Prom
   return outDir;
 }
 /** Menyajikan hasil build di bawah subfolder, seperti https://nama.github.io/repo/, termasuk halaman 404. */
-export async function serveSite(dir: string, base = '/interactivegamesmp/'): Promise<{ url: string; close(): void }> {
+export async function serveSite(dir: string, base = '/interactiveGameSMP/'): Promise<{ url: string; close(): void }> {
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url!, 'http://x').pathname);
     const send = (file: string, status = 200) => res.writeHead(status, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file));

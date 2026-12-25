@@ -139,7 +139,7 @@ describe('keamanan', () => {
     expect(await db.as(b, 'select player_id from player_stats')).toEqual([{ player_id: b }]);
   });
   it('semua tabel publik memakai RLS', async () => {
-    const { rows } = await db.admin.query("select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity");
+    const { rows } = await db.admin.query("select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public', 'private') and c.relkind = 'r' and not c.relrowsecurity");
     expect(rows).toEqual([]);
   });
   it('semua fungsi security definer mengunci search_path', async () => {

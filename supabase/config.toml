@@ -1,4 +1,4 @@
-# Konfigurasi Supabase CLI. Jalankan: npx supabase link --project-ref <ref> && npx supabase db push --include-seed
+# Konfigurasi Supabase CLI 3.x. Langkah lengkapnya ada di docs/SUPABASE.md.
 project_id = "mathverse"
 
 [db]
@@ -13,5 +13,5 @@ site_url = "http://localhost:5173"
 additional_redirect_urls = ["http://localhost:5173/**"]
 
 [auth.email]
-enable_signup = true
+enabled = true
 enable_confirmations = false

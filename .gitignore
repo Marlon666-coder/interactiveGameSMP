@@ -12,3 +12,6 @@ dist-ssr
 coverage
 test-results
 tests/.tmp
+supabase/.temp
+supabase/.branches
+supabase/rahasia
