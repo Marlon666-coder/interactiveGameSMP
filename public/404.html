@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <title>MATHVERSE</title>
+    <script>
+      // GitHub Pages menampilkan berkas ini untuk alamat yang tidak ada, misalnya
+      // /interactiveGameSMP/dunia/toko. Alamat itu diubah menjadi rute hash
+      // (/interactiveGameSMP/#/dunia/toko) supaya aplikasi tetap terbuka.
+      (function () {
+        var l = window.location;
+        var onProjectPage = /\.github\.io$/.test(l.hostname);
+        var parts = l.pathname.split('/').filter(Boolean);
+        var base = onProjectPage && parts.length ? '/' + parts.shift() + '/' : '/';
+        var route = parts.join('/').replace(/index\.html$/, '');
+        l.replace(l.origin + base + l.search + '#/' + route);
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>

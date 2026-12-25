@@ -1,0 +1,11 @@
+{
+  "name": "MATHVERSE",
+  "short_name": "MATHVERSE",
+  "description": "Game petualangan matematika 3D untuk siswa SMP",
+  "lang": "id",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#1E379B",
+  "theme_color": "#1E379B",
+  "icons": [{ "src": "./favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
