@@ -126,7 +126,7 @@ function authMessage(e: { code?: string; message?: string; status?: number }): s
     email_address_invalid: 'Alamat email itu tidak bisa dipakai.',
     email_address_not_authorized: 'Server email bawaan Supabase hanya bisa mengirim ke anggota tim proyek. Pengelola perlu mematikan konfirmasi email atau memasang SMTP (lihat docs/SUPABASE.md).',
     over_email_send_rate_limit: 'Terlalu banyak email dikirim. Tunggu beberapa menit lalu coba lagi.',
-    over_request_rate_limit: 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',
+    over_request_rate_limit: 'Terlalu banyak pendaftaran atau login dari jaringan ini. Tunggu beberapa menit lalu coba lagi.',
     signup_disabled: 'Pendaftaran akun baru sedang ditutup oleh pengelola.',
     same_password: 'Kata sandi baru harus berbeda dari yang lama.',
     session_not_found: 'Sesi berakhir. Minta tautan baru.',

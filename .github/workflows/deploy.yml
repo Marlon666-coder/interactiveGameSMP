@@ -59,3 +59,12 @@ jobs:
       - name: Deploy ke GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+      - name: Petunjuk kalau gagal
+        if: failure()
+        run: |
+          echo "::error title=GitHub Pages belum aktif?::Buka Settings > Pages, ubah Source menjadi GitHub Actions, lalu jalankan ulang workflow ini."
+          {
+            echo "### Situs belum bisa diterbitkan"
+            echo "Kalau GitHub Pages belum diaktifkan, buka **Settings → Pages**, ubah **Source** menjadi **GitHub Actions**, lalu jalankan ulang workflow ini."
+          } >> "$GITHUB_STEP_SUMMARY"

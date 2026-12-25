@@ -1,5 +1,6 @@
 import { CheckCircle, Info, Medal, WarningCircle, X } from '@phosphor-icons/react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useLocation } from 'react-router-dom';
 import { sfx } from '@/audio/engine';
 import { itemById } from '@/avatar/catalog';
 import { achievementById } from '@/systems/achievements';
@@ -144,8 +145,8 @@ function AchievementCard({ id, onDone }: { id: string; onDone(): void }) {
   }, [id, onDone]);
   if (!a) return null;
   return (
-    <div role="status" className="fixed left-1/2 top-5 z-50 w-[min(420px,calc(100vw-24px))] -translate-x-1/2">
-      <button type="button" onClick={onDone} style={{ '--tepi': '#B87900' } as CSSProperties} className="flex w-full animate-muncul items-center gap-3.5 rounded-papan bg-kapur-400 p-3.5 text-left shadow-blok-lg">
+    <div role="status">
+      <button type="button" onClick={onDone} style={{ '--tepi': '#B87900' } as CSSProperties} className="pointer-events-auto flex w-full animate-muncul items-center gap-3.5 rounded-papan bg-kapur-400 p-3.5 text-left shadow-blok-lg">
         <span className="grid h-14 w-14 shrink-0 place-items-center rounded-blok bg-tinta text-kapur-300">
           <Medal size={34} weight="fill" aria-hidden />
         </span>
@@ -164,13 +165,17 @@ function AchievementCard({ id, onDone }: { id: string; onDone(): void }) {
 export function Overlays() {
   const { toasts, confirm, celebrations, holdCelebrations } = useUi();
   const next = holdCelebrations ? undefined : celebrations[0];
+  // Di dunia, bagian atas tengah kosong. Di halaman buku, bagian itu berisi judul, jadi pemberitahuan pindah ke bawah.
+  const inBook = useLocation().pathname.startsWith('/dunia/');
   return (
     <>
-      <ul aria-live="polite" className={cx('pointer-events-none fixed left-1/2 z-[55] flex w-[min(440px,calc(100vw-24px))] -translate-x-1/2 flex-col gap-2.5', next?.kind === 'achievement' ? 'top-32' : 'top-4')}>
-        {toasts.map((t) => <ToastItem key={t.id} t={t} />)}
-      </ul>
+      <div className={cx('pointer-events-none fixed left-1/2 top-4 z-[55] flex w-[min(440px,calc(100vw-24px))] -translate-x-1/2 flex-col gap-3', inBook && 'min-[761px]:bottom-6 min-[761px]:top-auto min-[761px]:flex-col-reverse')}>
+        {next?.kind === 'achievement' && <AchievementCard key={next.id} id={next.id} onDone={nextCelebration} />}
+        <ul aria-live="polite" className="flex flex-col gap-2.5">
+          {toasts.map((t) => <ToastItem key={t.id} t={t} />)}
+        </ul>
+      </div>
       {next?.kind === 'level' && <LevelUp key={`level-${next.to}`} c={next} onDone={nextCelebration} />}
-      {next?.kind === 'achievement' && <AchievementCard key={next.id} id={next.id} onDone={nextCelebration} />}
       {confirm && <ConfirmDialog key={confirm.title} />}
     </>
   );

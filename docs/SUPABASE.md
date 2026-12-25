@@ -67,9 +67,11 @@ Di dashboard, buka **Authentication**.
 **Sign In / Providers → Email**: tentukan apakah pemain harus mengonfirmasi email.
 
 - **Tanpa konfirmasi** (paling mudah untuk kelas): matikan **Confirm email**. Pemain langsung bisa bermain setelah mendaftar. Kekurangannya, email salah ketik tetap diterima, sehingga pemain itu tidak bisa mengatur ulang kata sandinya.
-- **Dengan konfirmasi**: biarkan menyala, tetapi pasang layanan email sendiri di **Authentication → Emails → SMTP Settings**. Server email bawaan Supabase hanya untuk percobaan: jumlahnya sangat dibatasi dan hanya mengirim ke alamat anggota tim proyek.
+- **Dengan konfirmasi**: biarkan menyala, tetapi pasang layanan email sendiri di **Authentication → Emails → SMTP Settings**. Server email bawaan Supabase hanya untuk percobaan: saat ini 2 email per jam, dan hanya ke alamat anggota tim proyek.
 
 Fitur "Lupa kata sandi" juga membutuhkan layanan email sendiri. Tautannya harus dibuka di browser yang sama dengan tempat memintanya.
+
+**Rate Limits**: Supabase membatasi 30 pendaftaran per 5 menit untuk satu alamat IP, dan satu sekolah biasanya memakai satu IP. Kalau satu kelas akan mendaftar serentak, naikkan batas pendaftaran di sini lebih dulu, atau minta mereka mendaftar bergantian.
 
 ## 4. Ambil alamat dan kunci publik
 
@@ -111,6 +113,7 @@ Untuk satu kelas, tekan status pemain di kiri atas lalu isi **Dunia kelas**, mis
 | Tombol Daftar tidak muncul | Variabel belum terisi saat build. Periksa namanya, lalu jalankan ulang workflow. |
 | "Database belum disiapkan" | Langkah 2 belum selesai, atau **Enable Data API** dimatikan. Jalankan pemeriksaan di akhir langkah 2. |
 | "Bank soal untuk pilihan ini masih kosong" | Berkas `supabase/seed/bank_soal_*.sql` belum dijalankan. |
+| "Terlalu banyak pendaftaran atau login dari jaringan ini" | Batas per alamat IP tercapai. Tunggu beberapa menit, atau naikkan di **Authentication → Rate Limits** (langkah 3). |
 | "Server email bawaan Supabase hanya bisa mengirim ke anggota tim" | Matikan **Confirm email** atau pasang SMTP (langkah 3). |
 | "Gagal terhubung" di kiri atas, padahal login berhasil | Buka **Realtime → Settings** dan pastikan layanan Realtime menyala. Pastikan juga migrasi nomor 6 sudah dijalankan, karena izin channel ada di sana. |
 | "Menyambung ulang…" sering muncul saat ramai | Kuota pesan Realtime terlampaui. Lihat bagian batas paket gratis di bawah. |
